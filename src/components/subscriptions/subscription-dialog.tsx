@@ -35,19 +35,15 @@ import { Plus, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 const formSchema = z.object({
-  name: z.string().min(2, {
+  name: z.string().trim().min(2, {
     message: 'Name must be at least 2 characters.',
-  }),
-  category: z.string().min(1, {
-    message: 'Please select a category.',
-  }),
-  cost: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+  }).max(80, { message: 'Name must be at most 80 characters.' }),
+  category: z.enum(['Entertainment', 'SaaS', 'Fitness', 'Education', 'Other']),
+  cost: z.string().refine((val) => Number.isFinite(Number(val)) && Number(val) > 0 && Number(val) <= 1_000_000_000, {
     message: 'Cost must be a positive number.',
   }),
   billing_cycle: z.enum(['monthly', 'yearly']),
-  renewal_date: z.string().min(1, {
-    message: 'Please select a renewal date.',
-  }),
+  renewal_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Please select a renewal date.' }),
   status: z.enum(['active', 'cancelled']).optional(),
 })
 

@@ -3,12 +3,11 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
-import { headers } from 'next/headers'
+import { getSiteOrigin } from '@/lib/site-url'
 
 export async function signInWithGoogle() {
   const supabase = await createClient()
-  const headersList = await headers()
-  const origin = headersList.get('origin') || headersList.get('referer') || 'http://localhost:3000'
+  const origin = getSiteOrigin()
   
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
@@ -46,13 +45,22 @@ export async function login(prevState: any, formData: FormData) {
 
 export async function signup(prevState: any, formData: FormData) {
   const supabase = await createClient()
+  const password = String(formData.get('password') || '')
+  const fullName = String(formData.get('full_name') || '').trim()
+
+  if (password.length < 12) {
+    return redirect('/signup?error=' + encodeURIComponent('Password must be at least 12 characters'))
+  }
+  if (fullName.length < 2 || fullName.length > 80) {
+    return redirect('/signup?error=' + encodeURIComponent('Name must be between 2 and 80 characters'))
+  }
 
   const data = {
     email: formData.get('email') as string,
-    password: formData.get('password') as string,
+    password,
     options: {
       data: {
-        full_name: formData.get('full_name') as string,
+        full_name: fullName,
       },
     },
   }
@@ -76,7 +84,11 @@ export async function logout() {
 
 export async function updateProfile(prevState: any, formData: FormData) {
   const supabase = await createClient()
-  const full_name = formData.get('full_name') as string
+  const full_name = String(formData.get('full_name') || '').trim()
+
+  if (full_name.length < 2 || full_name.length > 80) {
+    return { error: 'Name must be between 2 and 80 characters' }
+  }
 
   const { error } = await supabase.auth.updateUser({
     data: { full_name }
@@ -100,8 +112,8 @@ export async function changePassword(prevState: any, formData: FormData) {
     return { error: 'Passwords do not match' }
   }
 
-  if (newPassword.length < 6) {
-    return { error: 'Password must be at least 6 characters' }
+  if (newPassword.length < 12) {
+    return { error: 'Password must be at least 12 characters' }
   }
 
   const { error } = await supabase.auth.updateUser({

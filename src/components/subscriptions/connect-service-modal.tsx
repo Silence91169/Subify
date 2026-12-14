@@ -11,9 +11,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { 
-  Plus, 
   Search, 
   ArrowRight, 
   CheckCircle2, 
@@ -74,7 +72,7 @@ export function ConnectServiceModal() {
       toast.success(`${selectedService.name} linked successfully!`)
       setOpen(false)
       reset()
-    } catch (error) {
+    } catch {
       toast.error('Failed to link service')
     }
   }
