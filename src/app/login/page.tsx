@@ -15,7 +15,7 @@ function LoginForm() {
   const searchParams = useSearchParams()
   const error = searchParams.get('error')
   const message = searchParams.get('message')
-  const [state, formAction, isPending] = useActionState(login, null)
+  const [, formAction, isPending] = useActionState(login, null)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
 
   const handleGoogleSignIn = async () => {
@@ -25,7 +25,7 @@ function LoginForm() {
       if (result?.url) {
         window.location.href = result.url
       }
-    } catch (error) {
+    } catch {
       setIsGoogleLoading(false)
     }
   }

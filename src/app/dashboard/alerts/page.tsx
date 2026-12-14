@@ -1,5 +1,5 @@
 import { getDashboardStats } from '@/lib/actions/subscriptions'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Bell, Calendar, Clock, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { format } from 'date-fns'
 import { formatCurrencyWithDecimals } from '@/lib/utils'

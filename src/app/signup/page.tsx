@@ -14,7 +14,7 @@ import { Loader2 } from 'lucide-react'
 function SignupForm() {
   const searchParams = useSearchParams()
   const error = searchParams.get('error')
-  const [state, formAction, isPending] = useActionState(signup, null)
+  const [, formAction, isPending] = useActionState(signup, null)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
 
   const handleGoogleSignIn = async () => {
@@ -24,7 +24,7 @@ function SignupForm() {
       if (result?.url) {
         window.location.href = result.url
       }
-    } catch (error) {
+    } catch {
       setIsGoogleLoading(false)
     }
   }

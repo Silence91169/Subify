@@ -23,7 +23,7 @@ export function CategoryChart({ data }: { data: any[] }) {
 
   return (
     <div className="h-[300px] w-full">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 500, height: 300 }}>
         <PieChart>
           <Pie
             data={data}

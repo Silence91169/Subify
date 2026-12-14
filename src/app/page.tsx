@@ -9,13 +9,11 @@ import {
   Shield, 
   Zap, 
   Activity, 
-  Globe, 
   ChevronDown,
   User,
   CheckCircle2
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { cn } from '@/lib/utils'
 import { ModeToggle } from '@/components/mode-toggle'
 
 export default function LandingPage() {

@@ -1,9 +1,8 @@
 import { getDashboardStats, getSubscriptions } from '@/lib/actions/subscriptions'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { CategoryChart } from '@/components/dashboard/stats-charts'
-import { TrendingUp, DollarSign, PieChart, BarChart3, ArrowUpRight, ArrowDownRight } from 'lucide-react'
+import { TrendingUp, DollarSign, PieChart, BarChart3, ArrowDownRight } from 'lucide-react'
 import { formatCurrencyWithDecimals } from '@/lib/utils'
-import { Badge } from '@/components/ui/badge'
 
 export default async function AnalyticsPage() {
   const stats = await getDashboardStats()

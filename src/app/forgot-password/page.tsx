@@ -7,19 +7,29 @@ import AuthLayout from '@/components/auth-layout'
 import Link from 'next/link'
 import { useState } from 'react'
 import { Loader2, ArrowLeft } from 'lucide-react'
+import { createClient } from '@/utils/supabase/client'
 
 export default function ForgotPasswordPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
+  const [error, setError] = useState('')
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setIsLoading(true)
-    // Mocking password reset for now as it needs more complex setup
-    setTimeout(() => {
-      setIsLoading(false)
-      setIsSubmitted(true)
-    }, 1500)
+    setError('')
+    const form = new FormData(e.currentTarget)
+    const email = String(form.get('email') || '').trim()
+    const supabase = createClient()
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/auth/callback?next=/dashboard/settings`,
+    })
+    setIsLoading(false)
+    if (resetError) {
+      setError('Unable to request a reset link. Please try again.')
+      return
+    }
+    setIsSubmitted(true)
   }
 
   return (
@@ -75,6 +85,7 @@ export default function ForgotPasswordPage() {
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Send Reset Link
               </Button>
+              {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
             </div>
           </form>
         )}

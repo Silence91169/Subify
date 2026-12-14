@@ -2,8 +2,7 @@
 
 import React from 'react'
 import { motion } from 'framer-motion'
-import { Card } from '@/components/ui/card'
-import { BarChart, Bar, ResponsiveContainer, YAxis } from 'recharts'
+import { BarChart, Bar, ResponsiveContainer } from 'recharts'
 
 const mockData = [
   { name: 'Jan', value: 400 },
@@ -60,7 +59,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                 </div>
               </div>
               <div className="h-32 w-full">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 500, height: 128 }}>
                   <BarChart data={mockData}>
                     <Bar dataKey="value" fill="currentColor" className="text-purple-500/40" radius={[4, 4, 0, 0]} />
                   </BarChart>

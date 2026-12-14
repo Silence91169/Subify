@@ -1,162 +1,95 @@
-# Subify — Subscription Tracker
+# Subify
 
-![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-Platform-3FCF8E?logo=supabase&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-green)
+[![CI](https://github.com/Silence91169/Subify/actions/workflows/ci.yml/badge.svg)](https://github.com/Silence91169/Subify/actions/workflows/ci.yml)
+[![Live app](https://img.shields.io/badge/live-subify91169.vercel.app-black?logo=vercel)](https://subify91169.vercel.app/)
 
-## Overview
-Subify is a full-stack subscription management app built with Next.js 15 (App Router). It lets users track recurring expenses, view spending analytics, get renewal alerts, and manage their profile — all backed by Supabase auth and database.
+A Next.js and Supabase application for tracking recurring expenses, renewal dates, categories, and subscription status.
 
-**Live:** https://subify91169.vercel.app
+## Verified capabilities
 
----
+- Supabase email/password and Google OAuth authentication with protected dashboard routes.
+- Owner-scoped subscription create, read, update, and delete server actions.
+- Monthly/yearly cost normalization, renewal alerts, category analytics, and CSV export.
+- Functional password-reset email flow.
+- Strict server-side validation for names, categories, finite positive costs, billing cycles, dates, status values, and UUID identifiers.
+- Supabase row-level-security migration that enforces `auth.uid() = user_id` for every operation.
+- Fourteen automated validation/redirect tests, zero-warning lint, enforced TypeScript build, production dependency audit, and CI.
 
-## Features
+The public landing page returned HTTP 200 at [subify91169.vercel.app](https://subify91169.vercel.app/) on 15 December 2026. Production Supabase data and authenticated flows were not accessed during this audit.
 
-- **Authentication** — Email/password and Google OAuth via Supabase; session management via middleware
-- **Subscription CRUD** — Add, edit, delete subscriptions with category, cost, billing cycle, renewal date, and status
-- **Dashboard Overview** — Monthly spending, active plans count, next renewal, yearly projection; upcoming renewals table; spending breakdown pie chart
-- **Analytics** — Spending by category (pie chart), top 5 expenses, savings opportunity suggestions, efficiency score
-- **Renewal Alerts** — Critical alerts (within 3 days) and upcoming renewals (within 30 days)
-- **Export** — Download subscriptions as CSV
-- **AI Chatbot** — "Tricker AI" floating assistant (simulated responses, extensible)
-- **Dark / Light Mode** — System-aware theme toggle via next-themes
-- **Responsive Design** — Mobile-first layout with collapsible sidebar
+## Security model
 
----
-
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Framework | Next.js 15.5 (App Router, Turbopack) |
-| Language | TypeScript 5 |
-| Styling | Tailwind CSS 4, shadcn/ui, Radix UI |
-| Animations | Framer Motion |
-| Charts | Recharts |
-| Forms | React Hook Form + Zod |
-| Auth & DB | Supabase |
-| Notifications | Sonner |
-| Icons | Lucide React |
-| Deployment | Vercel |
-
----
-
-## Repository Structure
-
-```
-src/
-├── app/
-│   ├── page.tsx                        # Landing page (hero, features, pricing, FAQ)
-│   ├── login/page.tsx                  # Email/password + Google OAuth login
-│   ├── signup/page.tsx                 # Email/password + Google OAuth signup
-│   ├── forgot-password/page.tsx        # Password recovery
-│   ├── coming-soon/page.tsx            # Placeholder page
-│   ├── auth/
-│   │   ├── actions.ts                  # Server actions: signup, login, logout, updateProfile, changePassword, signInWithGoogle
-│   │   ├── callback/route.ts           # OAuth callback handler
-│   │   └── auth-code-error/page.tsx    # Auth error display
-│   └── dashboard/                      # Protected routes (auth required)
-│       ├── layout.tsx                  # Sidebar + header layout
-│       ├── page.tsx                    # Overview: stats, renewals, charts
-│       ├── subscriptions/page.tsx      # Subscription management table
-│       ├── analytics/page.tsx          # Spending insights & reports
-│       ├── alerts/page.tsx             # Renewal alerts
-│       ├── profile/page.tsx            # User profile editing
-│       └── settings/page.tsx           # Password & theme settings
-├── components/
-│   ├── dashboard/
-│   │   ├── ai-chatbot.tsx              # Tricker AI floating chatbot
-│   │   ├── notification-bell.tsx       # Notification indicator
-│   │   ├── stats-charts.tsx            # Category breakdown pie chart
-│   │   ├── profile-form.tsx            # Profile update form
-│   │   ├── password-change-form.tsx    # Password change form
-│   │   └── settings-form.tsx           # Settings form
-│   ├── subscriptions/
-│   │   ├── subscription-list.tsx       # Table with filter, sort, export
-│   │   ├── subscription-dialog.tsx     # Add / edit modal (Zod-validated)
-│   │   └── connect-service-modal.tsx   # Service connection placeholder
-│   └── ui/                             # 50+ shadcn/ui primitives
-├── lib/
-│   ├── actions/subscriptions.ts        # Subscription CRUD server actions + getDashboardStats
-│   └── utils.ts                        # formatCurrency, cn helpers
-└── utils/supabase/
-    ├── client.ts                        # Browser Supabase client
-    ├── server.ts                        # Server Supabase client
-    └── middleware.ts                    # Session refresh middleware
+```text
+Browser
+  -> Supabase session cookies
+  -> Next.js server actions
+  -> authenticated user lookup
+  -> validated subscription input
+  -> user_id-filtered query
+  -> Supabase RLS policy (auth.uid() = user_id)
 ```
 
----
+Application filters and database RLS intentionally provide separate ownership checks. OAuth callbacks accept only configured deployment origins and internal redirect paths. Generated editor instrumentation and remotely hosted diagnostic scripts were removed from runtime pages.
 
-## Database Schema
+## Architecture
 
-```sql
-CREATE TABLE subscriptions (
-  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id      UUID REFERENCES auth.users NOT NULL,
-  name         VARCHAR NOT NULL,
-  category     VARCHAR CHECK (category IN ('Entertainment','SaaS','Fitness','Education','Other')),
-  cost         DECIMAL NOT NULL,
-  billing_cycle VARCHAR CHECK (billing_cycle IN ('monthly','yearly')),
-  renewal_date DATE NOT NULL,
-  status       VARCHAR CHECK (status IN ('active','cancelled')),
-  created_at   TIMESTAMPTZ DEFAULT now(),
-  updated_at   TIMESTAMPTZ DEFAULT now()
-);
-```
+- `src/app/auth` — authentication actions and OAuth callback.
+- `src/app/dashboard` — protected overview, subscriptions, analytics, alerts, profile, and settings.
+- `src/lib/actions/subscriptions.ts` — authenticated subscription operations.
+- `src/lib/subscriptions/validation.ts` — server-side input validation.
+- `supabase/migrations` — RLS policies and the owner/renewal index.
+- `tests` — Node test-runner security and validation regressions.
 
----
+The “Tricker AI” interface currently uses simulated responses; it is not presented as a live AI integration.
 
-## Getting Started
+## Local setup
 
-### Prerequisites
-- Node.js 18+
-- npm
-- A Supabase project
-
-### Installation
+Requirements: Node.js 24, npm, and a Supabase project.
 
 ```bash
 git clone https://github.com/Silence91169/Subify.git
 cd Subify
-npm install
+npm ci
+cp .env.example .env.local
 ```
 
-### Environment Variables
+Set:
 
-Create a `.env` file in the root:
-
-```bash
+```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY=your-anon-key
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY=your_publishable_or_anon_key
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-### Running
+Apply the checked-in database migration before using subscription data:
 
 ```bash
-npm run dev      # Dev server (Turbopack)
-npm run build    # Production build
-npm run start    # Serve production build
-npm run lint     # ESLint
+npx supabase db push
 ```
 
-Access the app at `http://localhost:3000`.
+Enable the required Supabase authentication providers and add the local/deployed callback URLs to the Supabase redirect allowlist. Then run:
 
----
+```bash
+npm run dev
+```
 
-## Roadmap
+## Verification
 
-- [ ] Connect Tricker AI to a real LLM (Claude / OpenAI)
-- [ ] Email reminders for upcoming renewals
-- [ ] Multi-currency support
-- [ ] Shared subscription splitting
-- [ ] Automated tests (unit + e2e)
+```bash
+npm test
+npm run lint
+npm run build
+npm audit --omit=dev --audit-level=high
+```
 
----
+CI uses placeholder public Supabase values and never connects to production data. The full development audit currently retains eight transitive toolchain findings; the shipped production dependency graph reports zero findings.
 
-## Author
+## Deployment
 
-**Shitanshu Singh** — [GitHub](https://github.com/Silence91169)
+Configure the three variables from `.env.example` in Vercel. Set `NEXT_PUBLIC_SITE_URL` to the canonical HTTPS deployment, apply the Supabase migration, and authorize `<site-url>/auth/callback` in Supabase.
+
+## Evidence limits
+
+- The RLS migration is tested by review and CI syntax/build integration but still needs deployment verification against the production Supabase project.
+- No production account, subscription record, OAuth provider, or reset email was exercised.
+- The repository does not currently declare a license.

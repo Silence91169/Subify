@@ -68,7 +68,7 @@ export function SubscriptionList({ initialSubscriptions }: { initialSubscription
       await deleteSubscription(id)
       setSubscriptions(subscriptions.filter(s => s.id !== id))
       toast.success('Subscription deleted')
-    } catch (error) {
+    } catch {
       toast.error('Failed to delete subscription')
     } finally {
       setDeleteId(null)

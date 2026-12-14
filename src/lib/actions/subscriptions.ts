@@ -2,6 +2,10 @@
 
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
+import {
+  parseSubscriptionForm,
+  parseSubscriptionId,
+} from '@/lib/subscriptions/validation'
 
 export async function getSubscriptions(filters: { category?: string; status?: string; search?: string } = {}) {
   const supabase = await createClient()
@@ -30,8 +34,7 @@ export async function getSubscriptions(filters: { category?: string; status?: st
   const { data, error } = await query
 
   if (error) {
-    console.error('Error fetching subscriptions:', error)
-    return []
+    throw new Error('Unable to load subscriptions')
   }
 
   return data
@@ -41,28 +44,20 @@ export async function addSubscription(formData: FormData) {
   const supabase = await createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
 
-  if (authError) {
-    console.error('Auth error in addSubscription:', authError)
-  }
-
-  if (!user) {
-    console.error('No user found in addSubscription. Session might be missing or expired.')
+  if (authError || !user) {
     throw new Error('Unauthorized')
   }
 
+  const input = parseSubscriptionForm(formData)
   const subscription = {
     user_id: user.id,
-    name: formData.get('name') as string,
-    category: formData.get('category') as string,
-    cost: parseFloat(formData.get('cost') as string),
-    billing_cycle: formData.get('billing_cycle') as string,
-    renewal_date: formData.get('renewal_date') as string,
+    ...input,
     status: 'active',
   }
 
-  const { error } = await supabase.from('subscriptions').insert([subscription])
+  const { error } = await supabase.from('subscriptions').insert(subscription)
 
-  if (error) throw error
+  if (error) throw new Error('Unable to add subscription')
 
   revalidatePath('/dashboard')
   revalidatePath('/dashboard/subscriptions')
@@ -74,22 +69,19 @@ export async function updateSubscription(id: string, formData: FormData) {
 
   if (!user) throw new Error('Unauthorized')
 
-  const updates = {
-    name: formData.get('name') as string,
-    category: formData.get('category') as string,
-    cost: parseFloat(formData.get('cost') as string),
-    billing_cycle: formData.get('billing_cycle') as string,
-    renewal_date: formData.get('renewal_date') as string,
-    status: formData.get('status') as string,
-  }
+  const subscriptionId = parseSubscriptionId(id)
+  const updates = parseSubscriptionForm(formData, true)
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('subscriptions')
     .update(updates)
-    .eq('id', id)
+    .eq('id', subscriptionId)
     .eq('user_id', user.id)
+    .select('id')
+    .maybeSingle()
 
-  if (error) throw error
+  if (error) throw new Error('Unable to update subscription')
+  if (!data) throw new Error('Subscription not found')
 
   revalidatePath('/dashboard')
   revalidatePath('/dashboard/subscriptions')
@@ -101,13 +93,17 @@ export async function deleteSubscription(id: string) {
 
   if (!user) throw new Error('Unauthorized')
 
-  const { error } = await supabase
+  const subscriptionId = parseSubscriptionId(id)
+  const { data, error } = await supabase
     .from('subscriptions')
     .delete()
-    .eq('id', id)
+    .eq('id', subscriptionId)
     .eq('user_id', user.id)
+    .select('id')
+    .maybeSingle()
 
-  if (error) throw error
+  if (error) throw new Error('Unable to delete subscription')
+  if (!data) throw new Error('Subscription not found')
 
   revalidatePath('/dashboard')
   revalidatePath('/dashboard/subscriptions')
